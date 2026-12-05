@@ -190,7 +190,7 @@ export default function App() {
       <SesionProvider>
         <Raiz />
       </SesionProvider>
-      <ChatBubble />
+    
     </Provider>
   );
 }
