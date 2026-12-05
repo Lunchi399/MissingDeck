@@ -4,7 +4,7 @@ export default function AcercaDeScreen() {
   return (
     <Placeholder
       title="Acerca de"
-      description="Maqueta: misión de la comunidad TCG, versión y créditos (se completa en sesiones futuras)"
+      description="TCG Trade conecta a jugadores de Riftbound, Yu-Gi-Oh!, Magic y Pokémon para vender e intercambiar cartas y encontrar tiendas cerca de ti."
       links={[{ label: "Volver al perfil", to: "Main" }]}
     />
   );

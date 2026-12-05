@@ -1,44 +1,50 @@
-# Mapa de estado - MissingCard
-
-Equivalencia con el código: *reporte* (slice `reportes`) = **publicación de carta**; `titulo` = nombre de la carta; `descripcion` = detalles (TCG, edición, condición, precio o canje, ubicación).
+# Mapa de estado - TCG Trade
 
 ## Clasificación
 
 | Dato | Tipo | Dónde vive | Quién lo lee | Quién lo modifica |
 |------|------|------------|--------------|-------------------|
-| Texto del buscador | Local | `useForm` + `useWatch` en Buscar | Buscar | Buscar |
-| Campos del formulario publicar carta | Local | `useForm` en CrearReporte | CrearReporte | CrearReporte |
-| Campos del formulario de contacto | Local | `useForm` en Contacto | Contacto | Contacto |
-| Correo y contraseña del login | Local | `useForm` en Login | Login | Login |
-| Usuario logueado | Context | `SesionContext` | Mi perfil, stack raíz (`if`) | Login (`iniciarSesion`), Mi perfil (`cerrarSesion`) |
-| Cartas publicadas | Store | slice `reportes` | Mercado, Buscar, Detalle, Mi perfil (conteos) | CrearReporte, Detalle, hidratación en App |
+| Sesión (`cargando` / `sinSesion` / `conSesion`) y usuario `{ id, correo, nombre }` | Context | `SesionContext` | Stack raíz, Perfil, Detalle, Mis publicaciones, Jugadores | Solo el listener `escucharSesion` |
+| Cartas del mercado (con vendedor) | Store (caché) + Servidor | slice `cartas`; tabla `cartas` | Mercado, Buscar, Detalle, Mis publicaciones, Jugador, Perfil | Thunks: `cargarCartas`, `publicarCarta`, `cambiarEstadoCarta`, `eliminarCarta`; Realtime recarga |
+| Tiendas | Servidor | tabla `tiendas` (`useFetch` + Realtime) | Mapa, Tienda | SugerirTienda (nuevas, sin verificar); verificación desde el panel |
+| Perfil propio | Servidor | tabla `perfiles` | Mi perfil, EditarPerfil | EditarPerfil |
+| Jugadores | Servidor | tabla `perfiles` (`useFetch`) | Jugadores, Jugador | - |
+| Ubicación del usuario (tiempo real) y permiso | Local | `useState` + `watchPositionAsync` en Mapa | Mapa y mapa nativo | Mapa |
+| Filtros (TCG, servicio, texto) | Local | `useForm` en Mapa, Buscar y Jugadores | Esas pantallas | Esas pantallas |
+| Campos de formularios | Local | `useForm` en cada pantalla | Cada pantalla | Cada pantalla |
 
 ## Forma del store
 
 ```js
 {
-  reportes: { items: [ { id, titulo, descripcion, tcg, precio, ubicacion, aceptaIntercambio, estado, creadoEn } ] },
+  cartas: {
+    items: [ { id, titulo, descripcion, tcg, precio, busco, ubicacion, aceptaIntercambio,
+               estado, creadoEn, vendedor: { id, nombre, distrito, whatsapp } } ],
+    estado: "idle" | "cargando" | "ok" | "error",
+    error: string | null,
+  },
 }
 ```
-`estado` (valor interno → texto visible): `pendiente` → Disponible, `en_proceso` → En negociación, `resuelto` → Vendida / Intercambiada.
+`tcg`: `riftbound | yugioh | magic | pokemon | otro`. `estado` de la carta: `disponible | en_negociacion | cerrada`.
 
-## Acciones del slice `reportes`
+## Acciones del slice `cartas`
 
 | Acción | Payload | Efecto |
 |--------|---------|--------|
-| `agregarReporte` | `{ titulo, descripcion, tcg, precio, ubicacion, aceptaIntercambio }` | Publica una carta al inicio con id, fecha y estado "Disponible" generados en `prepare` |
-| `cambiarEstado` | `{ id, estado }` | Cambia el estado de la publicación |
-| `eliminarReporte` | `id` | Elimina la publicación |
-| `reemplazarTodos` | `items[]` | Hidrata desde AsyncStorage |
+| `cargarCartas` (thunk) | - | Trae el mercado desde Supabase |
+| `publicarCarta` (thunk) | datos del formulario | Inserta en Supabase y agrega la carta al inicio |
+| `cambiarEstadoCarta` (thunk) | `{ id, estado }` | Actualiza en Supabase y en el store |
+| `eliminarCarta` (thunk) | `id` | Borra en Supabase y quita del store |
+| `reemplazarTodos` | `items[]` | Hidrata desde la caché local (no pisa datos ya cargados) |
+| `reiniciarCartas` | - | Limpia el slice al cerrar sesión |
 
 ## Selectores
-`selectReportes`, `selectReportePorId(id)`, `selectPendientes` (cartas disponibles, conteo derivado), `selectTotal`.
+`selectCartas`, `selectEstadoCartas`, `selectCartaPorId(id)`, `selectDisponibles` (conteo derivado).
 
-## Persistencia
-AsyncStorage con clave versionada `reportes/v1`. `suscribirPersistencia(store)` guarda en cada cambio y `cargarReportes()` hidrata al arrancar. La sesión no se persiste a propósito. Si ya probaste la versión anterior, borra los datos del sitio o la app para ver las cartas de ejemplo nuevas.
+## Tiempo real
+- **Ubicación:** `Location.watchPositionAsync` (cada 20 m) mueve tu punto en el mapa y calcula la distancia a cada tienda.
+- **Datos:** Supabase Realtime avisa cuando cambian `cartas` (el mercado se recarga) y `tiendas` (el mapa se recarga).
 
-## Formularios
-El estado de los campos lo maneja React Hook Form (ver `docs/formularios.md`); no hay `useState` por campo. Las publicaciones guardadas antes de este lab no tienen `tcg`/`precio`/`ubicacion` y la UI lo tolera.
-
-## Estado futuro
-Un slice `jugadores` para ubicar personas por perfil o TCG.
+## Persistencia y sesión
+- `cartas/v1` en AsyncStorage es solo una **caché** del mercado para abrir rápido; la fuente de verdad es Supabase. Se borra al cerrar sesión.
+- La sesión la persiste el SDK de Supabase (ver `docs/autenticacion.md`).

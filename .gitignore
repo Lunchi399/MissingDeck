@@ -1,7 +1,2 @@
-node_modules/
-.expo/
-dist/
-web-build/
-.env
 node_modules
-.git copy
+.env

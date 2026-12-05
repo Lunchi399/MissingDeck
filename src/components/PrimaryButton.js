@@ -1,22 +1,34 @@
-import { Pressable, Text, StyleSheet } from "react-native";
+import { Pressable, Text, ActivityIndicator, View, StyleSheet } from "react-native";
 import { colors } from "../theme";
 
-export default function PrimaryButton({ title, onPress, variant = "primary", disabled = false }) {
+export default function PrimaryButton({ title, onPress, variant = "primary", disabled = false, loading = false }) {
   const bg = variant === "danger" ? colors.danger : variant === "outline" ? "transparent" : colors.primary;
-  const fg = variant === "outline" ? colors.primary : "#fff";
+  const fg = variant === "outline" ? colors.primary : variant === "danger" ? "#fff" : colors.onPrimary;
+  const inactivo = disabled || loading;
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
-      style={[styles.btn, { backgroundColor: bg, opacity: disabled ? 0.45 : 1 }, variant === "outline" && styles.outline]}
+      disabled={inactivo}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: inactivo, busy: loading }}
+      style={({ pressed }) => [
+        styles.btn,
+        { backgroundColor: bg, opacity: inactivo ? 0.5 : pressed ? 0.85 : 1 },
+        variant === "outline" && styles.outline,
+      ]}
     >
-      <Text style={[styles.label, { color: fg }]}>{title}</Text>
+      <View style={styles.fila}>
+        {loading ? <ActivityIndicator size="small" color={fg} /> : null}
+        <Text style={[styles.label, { color: fg }]}>{title}</Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  btn: { padding: 14, borderRadius: 12, alignItems: "center" },
+  btn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   outline: { borderWidth: 1.5, borderColor: colors.primary },
-  label: { fontWeight: "600", fontSize: 15 },
+  fila: { flexDirection: "row", alignItems: "center", gap: 8 },
+  label: { fontWeight: "700", fontSize: 15 },
 });

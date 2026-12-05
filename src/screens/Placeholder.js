@@ -1,6 +1,6 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { colors } from "../theme";
+import { colors,fonts } from "../theme";
 
 export default function Placeholder({ title, description, links = [] }) {
   const navigation = useNavigation();
@@ -19,8 +19,8 @@ export default function Placeholder({ title, description, links = [] }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 24, gap: 12, justifyContent: "center", backgroundColor: colors.bg },
-  title: { fontSize: 24, fontWeight: "bold" },
-  description: { fontSize: 16, opacity: 0.7, marginBottom: 12 },
+  title: { fontSize: 24, fontFamily: fonts.titulo, color: colors.text },
+  description: { fontSize: 16, color: colors.muted, marginBottom: 12 },
+  btnLabel: { color: colors.onPrimary, fontWeight: "700" },
   btn: { padding: 14, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center" },
-  btnLabel: { color: "#fff", fontWeight: "600" },
 });

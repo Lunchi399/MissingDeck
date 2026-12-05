@@ -1,8 +1,8 @@
 import { configureStore } from "@reduxjs/toolkit";
-import reportesReducer from "./reportesSlice";
+import cartasReducer from "./cartasSlice";
 
 export const store = configureStore({
   reducer: {
-    reportes: reportesReducer,
+    cartas: cartasReducer,
   },
 });

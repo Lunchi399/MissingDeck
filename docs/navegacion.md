@@ -1,37 +1,64 @@
-# Mapa de navegación - MissingCard
+# Mapa de navegación - TCG Trade
+
+## Contexto
+Plataforma para que la comunidad de **Riftbound, Yu-Gi-Oh!, Magic y Pokémon** publique, venda e intercambie cartas, encuentre tiendas en un mapa en tiempo real y ubique a otros jugadores por TCG o distrito.
+
 ## Estructura de navigators
 
 ```
-RootStack (native-stack, API estática)
-├── [if estaLogueado]
-│   ├── Main ........ Tabs (bottom-tabs, headerShown: false)
-│   │   ├── InicioTab ... InicioStack ("Mercado")
-│   │   │   ├── Inicio ...... InicioScreen   (cartas publicadas)
-│   │   │   └── Detalle ..... DetalleScreen  (param: id)
-│   │   ├── BuscarTab ... BuscarScreen
-│   │   └── PerfilTab ... PerfilScreen ("Mi perfil")
-│   ├── CrearReporte . CrearReporteScreen (modal "Publicar carta")
-│   ├── Contacto ..... ContactoScreen ("Contacto y feedback")
-│   └── AcercaDe ..... AcercaDeScreen (maqueta)
-└── [if !estaLogueado]
-    └── Login ........ LoginScreen
+App
+├── estado "cargando" ........ SplashScreen (restaurando la sesión)
+└── Navigation → RootStack (native-stack, API estática)
+    ├── [if conSesion]
+    │   ├── Main ........ Tabs (bottom-tabs, headerShown: false)
+    │   │   ├── InicioTab ....... InicioStack ("Mercado")
+    │   │   │   ├── Inicio ...... InicioScreen   (cartas en venta e intercambio)
+    │   │   │   └── Detalle ..... DetalleScreen  (param: id)
+    │   │   ├── MapaTab ......... MapaStack ("Mapa")
+    │   │   │   ├── Mapa ........ MapaScreen     (ubicación en tiempo real + tiendas)
+    │   │   │   └── Tienda ...... TiendaScreen   (param: id)
+    │   │   ├── BuscarTab ....... BuscarScreen
+    │   │   ├── JugadoresTab .... JugadoresStack ("Jugadores")
+    │   │   │   ├── Jugadores ... JugadoresScreen
+    │   │   │   └── Jugador ..... JugadorScreen  (param: id)
+    │   │   └── PerfilTab ....... PerfilScreen ("Mi perfil")
+    │   ├── CrearCarta ..... CrearCartaScreen (modal "Publicar carta")
+    │   ├── SugerirTienda .. SugerirTiendaScreen (modal "Agregar tienda")
+    │   ├── MisCartas ...... MisCartasScreen ("Mis publicaciones")
+    │   ├── EditarPerfil ... EditarPerfilScreen
+    │   ├── Contacto ....... ContactoScreen ("Contacto y feedback")
+    │   └── AcercaDe ....... AcercaDeScreen (maqueta)
+    └── [if sinSesion]
+        ├── Login ........ LoginScreen
+        └── Registro ..... RegistroScreen
 ```
 
 ## Pantallas
 
 | Ruta | Navigator | Se llega desde | Params | Qué muestra |
 |------|-----------|----------------|--------|-------------|
-| `Login` | RootStack (sin sesión) | Arranque / cerrar sesión | - | Ingreso de prueba con correo |
-| `Inicio` | InicioStack (tab Mercado) | Tras login; tab Mercado | - | Lista de cartas en venta o intercambio + botón `+` para publicar |
-| `Detalle` | InicioStack (tab Mercado) | Inicio, Buscar | `id: string` | Carta, detalles, estado (disponible / en negociación / vendida o intercambiada), eliminar. Título dinámico y `headerRight` compartir |
-| `BuscarTab` | Tabs | Tab Buscar | - | Buscador por carta, TCG o ubicación (filtro local) |
-| `PerfilTab` | Tabs | Tab Mi perfil | - | Usuario, cartas disponibles/publicadas, publicar carta, acerca de, cerrar sesión |
-| `CrearReporte` | RootStack (modal) | Header de Mercado, Mi perfil | - | Formulario RHF + Zod: nombre, detalles, TCG, precio, zona, intercambio |
-| `Contacto` | RootStack | Mi perfil | - | Formulario de contacto y feedback (nombre, correo, celular, tipo, calificación, mensaje, términos) |
+| `Login` | RootStack (sinSesion) | Arranque sin sesión, logout | - | Correo y contraseña; error único de credenciales |
+| `Registro` | RootStack (sinSesion) | Login | - | Nombre, correo, contraseña y confirmación |
+| `Inicio` | InicioStack (tab Mercado) | Tras iniciar sesión | - | Cartas de todos los jugadores (cargando, error, vacío, datos), actualizadas en tiempo real; botón `+` para publicar |
+| `Detalle` | InicioStack (tab Mercado) | Inicio, Buscar, Jugador, Mis publicaciones | `id: string` | Carta y vendedor. Ajena: "Contactar por WhatsApp". Propia: cambiar estado y eliminar. Título dinámico y `headerRight` compartir |
+| `Mapa` | MapaStack (tab Mapa) | Tab Mapa | - | Mapa que inicia en tu ubicación (o Lima), te sigue en tiempo real y marca las tiendas; filtros por TCG y servicio; botón `+` para agregar tienda |
+| `Tienda` | MapaStack (tab Mapa) | Globo de un marcador | `id: string` | Dirección, horario, servicios (se juega / compran / venden), TCG, verificada o no, "Cómo llegar". Título dinámico |
+| `BuscarTab` | Tabs | Tab Buscar | - | Búsqueda de cartas por texto y TCG |
+| `Jugadores` | JugadoresStack (tab Jugadores) | Tab Jugadores | - | Jugadores filtrables por TCG y nombre o distrito |
+| `Jugador` | JugadoresStack | Jugadores | `id: string` | Perfil, TCG que juega, sus cartas y contacto por WhatsApp |
+| `PerfilTab` | Tabs | Tab Mi perfil | - | Datos propios, accesos y cerrar sesión |
+| `CrearCarta` | RootStack (modal) | Header de Mercado, Mi perfil | - | Formulario de publicación |
+| `SugerirTienda` | RootStack (modal) | Header del Mapa, Mi perfil | - | Formulario de tienda con ubicación actual |
+| `MisCartas` | RootStack | Mi perfil | - | Solo mis publicaciones |
+| `EditarPerfil` | RootStack | Mi perfil | - | Nombre, distrito, TCG que juegas, WhatsApp |
+| `Contacto` | RootStack | Mi perfil | - | Contacto y feedback |
 | `AcercaDe` | RootStack | Mi perfil | - | Maqueta con `Placeholder` |
 
-## Flujo
-`Login → Mercado → Detalle(id)`; `Mercado → Publicar carta → (goBack) → Mercado`; `Buscar → Detalle(id)` (navegación anidada `InicioTab > Detalle`); `Mi perfil → Contacto y feedback`; `Mi perfil → Acerca de`; `Mi perfil → Cerrar sesión → Login`. Todas las pantallas permiten volver con el botón atrás del sistema.
+## Flujos principales
+- **Vender o intercambiar:** `Mercado → + → Publicar carta → Mercado`; otro jugador abre `Detalle → Contactar por WhatsApp`.
+- **Encontrar una tienda:** `Mapa (tu ubicación) → filtrar por TCG y servicio → marcador → Tienda → Cómo llegar`.
+- **Ubicar jugadores:** `Jugadores → filtrar por TCG → Jugador → sus cartas o WhatsApp`.
+- **Sin sesión:** `Login ⇄ Registro`; al autenticarse el grupo cambia solo (sin `navigate()`).
 
-## Pantallas futuras (fuera de este alcance)
-Perfil público de otro jugador, búsqueda por TCG y mapa de jugadores cercanos, chat o propuesta de intercambio.
+## Nota sobre web
+`react-native-maps` no funciona en web: ahí se muestra el mapa base de OpenStreetMap y la lista de tiendas (`MapaTiendas.web.js`). Los marcadores en tiempo real están en la app móvil.
